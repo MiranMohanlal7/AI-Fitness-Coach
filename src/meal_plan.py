@@ -213,3 +213,64 @@ generate_meal_plan(
     daily_fat=70,
     daily_carbs=280
 )
+
+# -----------------------------
+# 7) Calculate macro accuracy
+# -----------------------------
+def calculate_accuracy(daily_calories, daily_protein, daily_fat, daily_carbs):
+    
+    # Run meal plan and capture totals
+    used_foods = []
+    total_cal = 0
+    total_prot = 0
+    total_fat_actual = 0
+    total_carbs_actual = 0
+
+    meals = {
+        "Breakfast": (0.25, 0.25, 0.25, 0.25),
+        "Lunch":     (0.35, 0.35, 0.35, 0.35),
+        "Dinner":    (0.30, 0.30, 0.30, 0.30),
+        "Snack":     (0.10, 0.10, 0.10, 0.10)
+    }
+
+    for meal_name, (cal_pct, prot_pct, fat_pct, carb_pct) in meals.items():
+        meal_cal = daily_calories * cal_pct
+        meal_prot = daily_protein * prot_pct
+        meal_fat = daily_fat * fat_pct
+        meal_carbs = daily_carbs * carb_pct
+
+        protein_food = find_best_food(meal_cal * 0.6, meal_prot * 0.8, meal_fat * 0.3, meal_carbs * 0.2, exclude=used_foods)
+        used_foods.append(protein_food["name"])
+        carb_food = find_best_food(meal_cal * 0.4, meal_prot * 0.2, meal_fat * 0.2, meal_carbs * 0.8, exclude=used_foods)
+        used_foods.append(carb_food["name"])
+
+        grams1 = ((meal_cal * 0.6) / protein_food["calories"]) * 100 if protein_food["calories"] > 0 else 100
+        grams2 = ((meal_cal * 0.4) / carb_food["calories"]) * 100 if carb_food["calories"] > 0 else 100
+
+        total_cal += (protein_food["calories"] * grams1 / 100) + (carb_food["calories"] * grams2 / 100)
+        total_prot += (protein_food["protein"] * grams1 / 100) + (carb_food["protein"] * grams2 / 100)
+        total_fat_actual += (protein_food["fat"] * grams1 / 100) + (carb_food["fat"] * grams2 / 100)
+        total_carbs_actual += (protein_food["carbs"] * grams1 / 100) + (carb_food["carbs"] * grams2 / 100)
+
+    # Calculate percentage deviation from target
+    cal_dev = abs(total_cal - daily_calories) / daily_calories * 100
+    prot_dev = abs(total_prot - daily_protein) / daily_protein * 100
+    fat_dev = abs(total_fat_actual - daily_fat) / daily_fat * 100
+    carbs_dev = abs(total_carbs_actual - daily_carbs) / daily_carbs * 100
+
+    print("\n" + "="*55)
+    print("   MACRO ACCURACY REPORT")
+    print("="*55)
+    print(f"  Calories:     {round(total_cal, 0)} kcal | deviation: {round(cal_dev, 1)}%")
+    print(f"  Protein:      {round(total_prot, 1)}g    | deviation: {round(prot_dev, 1)}%")
+    print(f"  Fat:          {round(total_fat_actual, 1)}g    | deviation: {round(fat_dev, 1)}%")
+    print(f"  Carbs:        {round(total_carbs_actual, 1)}g   | deviation: {round(carbs_dev, 1)}%")
+    print(f"\n  Average deviation: {round((cal_dev + prot_dev + fat_dev + carbs_dev) / 4, 1)}%")
+    print("="*55)
+
+calculate_accuracy(
+    daily_calories=2500,
+    daily_protein=180,
+    daily_fat=70,
+    daily_carbs=280
+)
